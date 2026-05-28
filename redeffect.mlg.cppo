@@ -55,6 +55,12 @@ let check_valid_print_ref = function
     cst
   | _ -> CErrors.user_err (Pp.strbrk "Printing function should be a constant.")
 
+#if COQ_VERSION >= (9, 3, 0)
+let printing_hook env sigma c =
+  let (f,l) = EConstr.decompose_app sigma c in
+  if Array.length l >= 2 then
+    Feedback.msg_notice (Printer.pr_econstr_env env sigma (l.(1)))
+#else
 let printing_hook env sigma c =
 #if COQ_VERSION >= (8, 18, 0)
   let (f,l) = Constr.decompose_app c in
@@ -63,10 +69,11 @@ let printing_hook env sigma c =
 #endif
   if Array.length l >= 2 then
     Feedback.msg_notice (Printer.pr_constr_env env sigma (l.(1)))
+#endif
 
 let printing_name = "Printing"
 
-let _ = declare_reduction_effect printing_name printing_hook
+let () = declare_reduction_effect printing_name printing_hook
 
 let declare_effect ref =
   let ref = Smartlocate.global_with_alias ref in
